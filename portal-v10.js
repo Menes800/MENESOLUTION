@@ -1,4 +1,6 @@
 'use strict';
+if(location.protocol==='https:'&&['menesolution.no','www.menesolution.no'].includes(location.hostname)&&new URLSearchParams(location.hash.slice(1)).get('type')==='recovery'){location.replace('/change-password.html'+location.hash);}
+
 const $=id=>document.getElementById(id);
 const modules=[
 {id:'work',name:'Jobb',icon:'briefcase',desc:'Arbeidsverktøy og prosjektledelse',reserved:true,tabs:[]},
