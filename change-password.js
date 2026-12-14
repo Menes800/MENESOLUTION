@@ -9,7 +9,20 @@ async function request(path,method,body,token){
  return r.status===204?null:r.json();
 }
 const secure=location.protocol==='https:'&&['menesolution.no','www.menesolution.no'].includes(location.hostname);
-el('submit').disabled=!secure;
+let recoveryToken=null;
+const fragment=new URLSearchParams(location.hash.slice(1));
+const recovery=fragment.get('type')==='recovery';
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+el('submit').disabled=!secure||recovery;
+if(recovery&&secure){
+ recoveryToken=fragment.get('access_token');
+ for(const id of ['email','old']){el(id).required=false;el(id).hidden=true;document.querySelector('label[for="'+id+'"]').hidden=true;}
+ document.querySelector('h1').textContent='Tilbakestill passord';
+ document.querySelector('main > p').textContent='Velg et nytt kontopassord.';
+ status('Kontrollerer tilbakestillingslenken …');
+ if(recoveryToken)request('/user','GET',null,recoveryToken).then(()=>{el('submit').disabled=false;status('Velg et nytt passord med minst 8 tegn.');}).catch(()=>{recoveryToken=null;status('Lenken er ugyldig eller utløpt. Be om en ny lenke.');});
+ else status('Lenken mangler gyldig bekreftelse. Be om en ny lenke.');
+}
 if(!secure)status('Bruk HTTPS på menesolution.no.');
 el('form').addEventListener('submit',async e=>{
  e.preventDefault();if(!secure||el('submit').disabled)return;
@@ -19,11 +32,10 @@ el('form').addEventListener('submit',async e=>{
  el('submit').disabled=true;let token;let changed=false;
  try{
  status('Kontrollerer eksisterende konto …');
- const session=await request('/token?grant_type=password','POST',{email:el('email').value.trim(),password:old});
- token=session.access_token;if(!token)throw Error('request');
+ if(recovery){token=recoveryToken;}else{const session=await request('/token?grant_type=password','POST',{email:el('email').value.trim(),password:old});token=session.access_token;}if(!token)throw Error('request');
  status('Oppdaterer passord …');
- await request('/user','PUT',{password:newPassword,current_password:old},token);
+ await request('/user','PUT',recovery?{password:newPassword}:{password:newPassword,current_password:old},token);
  changed=true;el('form').reset();el('form').hidden=true;el('back').hidden=false;status('Passordet er endret. Gå tilbake og logg inn med det nye passordet.');
  }catch{status(token?'Passordet kunne ikke endres. Kontroller at det nye passordet oppfyller kravene.':'Kunne ikke bekrefte kontoen. Kontroller e-post og det gamle passordet.');}
- finally{if(token)await request('/logout?scope=global','POST',null,token).catch(()=>{});token=null;if(!changed){el('old').value='';el('new').value='';el('again').value='';el('submit').disabled=false;}}
+ finally{if(token&&(!recovery||changed))await request('/logout?scope=global','POST',null,token).catch(()=>{});if(changed)recoveryToken=null;token=null;if(!changed){el('old').value='';el('new').value='';el('again').value='';el('submit').disabled=false;}}
 });
