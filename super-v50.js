@@ -44,8 +44,8 @@ function s10Text(form,label,value,max=16000){const l=el('label','cal-field',labe
 function s10Number(form,label,value,min=0,max=999999999){const i=calField(form,label,'number',value??0,true);i.value=String(value??0);i.min=min;i.max=max;i.step='0.01';return i}
 function s10Key(table,id){return table+'?id=eq.'+encodeURIComponent(id)+'&user_id=eq.'+encodeURIComponent(msAccount.user_id)}
 async function s10Rows(kind=null,trash=false){
- const all=[];let last='';
- for(let i=0;i<20;i++){const rows=await msRest('ms_workspace_records?select=*&user_id=eq.'+encodeURIComponent(msAccount.user_id)+(kind?'&kind=eq.'+kind:'')+'&deleted_at='+(trash?'not.is.null':'is.null')+'&order=id.asc&limit=500'+(last?'&id=gt.'+encodeURIComponent(last):''));all.push(...rows);if(rows.length<500)break;last=rows[rows.length-1].id;if(i===19)throw Error('For mange oppføringer til én visning.')}
+ const all=[];let last='';const g=msGeneration,uid=msAccount?.user_id;if(!uid)throw Error('Ingen økt.');
+ for(let i=0;i<20;i++){if(g!==msGeneration||msAccount?.user_id!==uid)throw Error('Økten er avsluttet.');const rows=await msRest('ms_workspace_records?select=*&user_id=eq.'+encodeURIComponent(uid)+(kind?'&kind=eq.'+kind:'')+'&deleted_at='+(trash?'not.is.null':'is.null')+'&order=id.asc&limit=500'+(last?'&id=gt.'+encodeURIComponent(last):''));all.push(...rows);if(rows.length<500)break;last=rows[rows.length-1].id;if(i===19)throw Error('For mange oppføringer til én visning.')}
  return all.sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
 }
 function s10Download(name,body,type='text/plain;charset=utf-8'){const url=URL.createObjectURL(new Blob([body],{type}));const a=el('a','');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
