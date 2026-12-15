@@ -8,7 +8,7 @@ function msRenderBackup(p){
  async function all(path){const rows=[];let last='';for(;;){const batch=await msRest(path+'&user_id=eq.'+encodeURIComponent(uid)+'&order=id.asc&limit=500'+(last?'&id=gt.'+encodeURIComponent(last):''));if(!msToolsAlive(g,c))throw Error('Avbrutt');rows.push(...batch);if(batch.length<500)break;last=batch[batch.length-1].id;}return rows;}
  const preferences=await msRest('ms_preferences?user_id=eq.'+encodeURIComponent(uid)+'&select=theme,start_page,favorites,recent,dashboard');
  const calendars=await all('ms_calendars?select=id,name,color');
- const events=await all('ms_calendar_events?select=id,calendar_id,title,starts_at,ends_at,all_day,location,notes,source_uid');
+ const events=await all('ms_calendar_events?select=id,calendar_id,title,starts_at,ends_at,all_day,location,notes,source_uid,deleted_at');
  const items=await all('ms_items?select=id,kind,title,body,due_date,done,created_at,updated_at,priority,category,checklist,repeat_rule,archived,deleted_at,project_id,board_status,estimated_minutes,actual_minutes,completed_at,repeat_days');
  const workspace=await all('ms_workspace_records?select=id,kind,title,category,status,body,due_date,amount,extra,deleted_at,created_at,updated_at,project_id,start_date,running_since,recurring_key');
  if(!msToolsAlive(g,c))return;
