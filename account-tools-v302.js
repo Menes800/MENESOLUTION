@@ -1,7 +1,7 @@
 'use strict';
 function msToolsAlive(g,c){return !!msAccount&&msGeneration===g&&c.isConnected}
 function msRenderBackup(p){
- const c=card('Eksporter mine data','Last ned en privat JSON-kopi av dine egne kalendere, avtaler, oppgaver, notater og lagrede innstillinger. Dette er en manuell eksport, ikke en automatisk sikkerhetskopi eller gjenopprettingsfunksjon.');
+ const c=card('Eksporter mine data','Last ned en privat JSON-kopi av dine egne kalendere, avtaler, oppgaver, notater, arbeidsområder og lagrede innstillinger. Dette er en manuell eksport, ikke en automatisk sikkerhetskopi eller gjenopprettingsfunksjon.');
  const status=el('p','muted','Filen kan inneholde personlige opplysninger. Oppbevar den sikkert.');
  const b=btn('Last ned mine data',async()=>{if(b.disabled||!msAccount)return;const g=msGeneration;const uid=msAccount.user_id;b.disabled=true;status.textContent='Henter dine data …';
  try{
@@ -9,10 +9,11 @@ function msRenderBackup(p){
  const preferences=await msRest('ms_preferences?user_id=eq.'+encodeURIComponent(uid)+'&select=theme,start_page,favorites,recent');
  const calendars=await all('ms_calendars?select=id,name,color');
  const events=await all('ms_calendar_events?select=id,calendar_id,title,starts_at,ends_at,all_day,location,notes,source_uid');
- const items=await all('ms_items?select=id,kind,title,body,due_date,done,created_at,updated_at');
+ const items=await all('ms_items?select=id,kind,title,body,due_date,done,created_at,updated_at,priority,category,checklist,repeat_rule,archived,deleted_at');
+ const workspace=await all('ms_workspace_records?select=id,kind,title,category,status,body,due_date,amount,extra,deleted_at,created_at,updated_at');
  if(!msToolsAlive(g,c))return;
- const payload={format:'menes-solution-personal-export',version:2,exported_at:new Date().toISOString(),calendar_timezone:'Europe/Oslo',preferences:preferences[0]||null,calendars,events,items};
- const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=el('a','');a.href=url;a.download='menes-solution-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Eksport klar: '+calendars.length+' kalendere og '+events.length+' avtaler og '+items.length+' oppgaver/notater.';
+ const payload={format:'menes-solution-personal-export',version:3,exported_at:new Date().toISOString(),calendar_timezone:'Europe/Oslo',preferences:preferences[0]||null,calendars,events,items,workspace};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=el('a','');a.href=url;a.download='menes-solution-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Eksport klar: '+calendars.length+' kalendere og '+events.length+' avtaler og '+items.length+' oppgaver/notater og '+workspace.length+' arbeidsområdeoppføringer.';
  }catch{if(msToolsAlive(g,c))status.textContent='Eksporten ble avbrutt. Prøv igjen.'}finally{b.disabled=false}},'btn primary');
  c.append(b,status);p.append(c);
 }
