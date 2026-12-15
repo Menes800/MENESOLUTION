@@ -1,9 +1,9 @@
 'use strict';
 // V6: private workspace utilities. All writes use existing authenticated REST and RLS.
-const U6={order:[],hide:[],emailReminder:false,browserReminder:false};
+const U6={order:[],hide:[],emailReminder:false,browserReminder:false,home:null};
 const u6Labels={day:'Min dag',agenda:'Dagens agenda',projects:'Prosjekter',recent:'Favoritter og sist åpnet'};
-function u6DashboardLoad(p){U6.order=Array.isArray(p?.order)?p.order.filter(x=>modules.some(m=>m.id===x)).slice(0,12):[];U6.hide=Array.isArray(p?.hide)?p.hide.filter(x=>Object.hasOwn(u6Labels,x)):[];U6.emailReminder=p?.emailReminder===true;U6.browserReminder=p?.browserReminder===true}
-function u6DashboardData(){return {order:[...U6.order],hide:[...U6.hide],emailReminder:U6.emailReminder,browserReminder:U6.browserReminder}}
+function u6DashboardLoad(p){U6.order=Array.isArray(p?.order)?p.order.filter(x=>modules.some(m=>m.id===x)).slice(0,12):[];U6.hide=Array.isArray(p?.hide)?p.hide.filter(x=>Object.hasOwn(u6Labels,x)):[];U6.emailReminder=p?.emailReminder===true;U6.browserReminder=p?.browserReminder===true;U6.home=typeof h15Normalize==='function'?h15Normalize(p?.home||{hide:U6.hide}):null}
+function u6DashboardData(){return {order:[...U6.order],hide:[...U6.hide],emailReminder:U6.emailReminder,browserReminder:U6.browserReminder,...(U6.home?{home:U6.home}:{})}}
 function u6Modules(){const rows=modules.filter(x=>x.id!=='settings');return [...rows].sort((a,b)=>{const ai=U6.order.indexOf(a.id),bi=U6.order.indexOf(b.id);return (ai<0?99:ai)-(bi<0?99:bi)})}
 function u6MoveModule(id,target){const a=u6Modules().map(x=>x.id),i=a.indexOf(id),j=a.indexOf(target);if(i<0||j<0||i===j)return;a.splice(i,1);a.splice(j,0,id);U6.order=a;msSaveSoon();portal()}
 function u6ModuleTile(tile,m){tile.draggable=true;tile.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',m.id);e.dataTransfer.effectAllowed='move'});tile.addEventListener('dragover',e=>e.preventDefault());tile.addEventListener('drop',e=>{e.preventDefault();u6MoveModule(e.dataTransfer.getData('text/plain'),m.id)});}
