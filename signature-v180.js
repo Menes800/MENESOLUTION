@@ -7,8 +7,8 @@ function ms18Logo(){const n=$('exit').querySelector('.logo').cloneNode(true);n.s
 function ms18Icon(m){if(m.id==='finance')return ms18Svg('M3 7h18v13H3z M3 7V4h15 M16 13h5 M16 13v3h5');if(m.id==='projects')return ms18Svg('M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z');if(m.id==='notes')return ms18Svg('M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5');return icon(m.icon)}
 function ms18Svg(d){const n=icon('folder');n.firstChild.setAttribute('d',d);return n}
 function ms18Modules(){return u6Modules().filter(m=>!m.reserved)}
-function ms18Module(id){return id==='notes'?{id:'notes',name:'Notater',desc:'Prosjektnotater',icon:'folder'}:moduleBy(id)}
-function ms18Go(id){if(id==='notes')openModule('projects','Notater');else openModule(id)}
+function ms18Module(id){return moduleBy(id)}
+function ms18Go(id){openModule(id)}
 function ms18PhotoApply(node){if(!node)return;const photo=msAccount?MS18.photo:'';node.classList.toggle('ms18-has-photo',!!photo);node.style.backgroundImage=photo?'url("'+photo+'")':''}
 function ms18PhotoRefresh(){ms18PhotoApply($('profileOpen'));for(const n of document.querySelectorAll('.ms18-avatar,.a9-profile-avatar'))ms18PhotoApply(n)}
 const ms18OldLoad=u6DashboardLoad,ms18OldData=u6DashboardData;
@@ -35,7 +35,7 @@ a9Profile=function(p){
 function ms18Favorite(id){if(!msAccount||!ms18Modules().some(m=>m.id===id))return;state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];msSaveSoon();ms18Dock();if(!state.active)portal()}
 function ms18Library(){
  if(!msAccount)return;const d=$('ms18Library');if(!d.open)d.showModal();const body=$('ms18LibraryBody'),search=$('ms18LibrarySearch');search.value='';
- function draw(){body.replaceChildren();const q=search.value.trim().toLocaleLowerCase('nb-NO');let count=0;for(const [name,ids] of MS18.categories){const rows=ids.map(ms18Module).filter(m=>m&&!m.reserved&&(!q||[m.name,m.desc].join(' ').toLocaleLowerCase('nb-NO').includes(q)));if(!rows.length)continue;count+=rows.length;const group=el('section','ms18-library-group'),grid=el('div','ms18-library-grid');group.append(el('h3','',name),grid);for(const m of rows){const tile=el('div','ms18-app-tile'),b=btn('',()=>{d.close();ms18Go(m.id)},'ms18-app');b.append(ms18Icon(m),el('strong','',m.name));tile.append(b);if(m.id!=='notes'){const f=btn('',()=>{ms18Favorite(m.id);draw()},'ms18-star');f.append(icon('star'));f.setAttribute('aria-pressed',String(state.favorites.includes(m.id)));f.setAttribute('aria-label',(state.favorites.includes(m.id)?'Fjern favoritt: ':'Fest favoritt: ')+m.name);tile.append(f)}grid.append(tile)}body.append(group)}if(!count)body.append(el('p','muted','Ingen arbeidsområder funnet.'))}
+ function draw(){body.replaceChildren();const q=search.value.trim().toLocaleLowerCase('nb-NO');let count=0;for(const [name,ids] of MS18.categories){const rows=ids.map(ms18Module).filter(m=>m&&!m.reserved&&(!q||[m.name,m.desc].join(' ').toLocaleLowerCase('nb-NO').includes(q)));if(!rows.length)continue;count+=rows.length;const group=el('section','ms18-library-group'),grid=el('div','ms18-library-grid');group.append(el('h3','',name),grid);for(const m of rows){const tile=el('div','ms18-app-tile'),b=btn('',()=>{d.close();ms18Go(m.id)},'ms18-app');b.append(ms18Icon(m),el('strong','',m.name));tile.append(b);{const f=btn('',()=>{ms18Favorite(m.id);draw()},'ms18-star');f.append(icon('star'));f.setAttribute('aria-pressed',String(state.favorites.includes(m.id)));f.setAttribute('aria-label',(state.favorites.includes(m.id)?'Fjern favoritt: ':'Fest favoritt: ')+m.name);tile.append(f)}grid.append(tile)}body.append(group)}if(!count)body.append(el('p','muted','Ingen arbeidsområder funnet.'))}
  search.oninput=draw;draw();search.focus();
 }
 function ms18Dock(){
