@@ -17,7 +17,11 @@ function msRenderBackup(p){
  const documentFolders=await msRest('ms_doc_folders?select=path,color,icon,favorite&order=path.asc&limit=1000');
  const documentState=await msRest('ms_doc_state?select=settings&limit=1');
  if(!msToolsAlive(g,c))return;
- const payload={format:'menes-solution-personal-export',version:5,exported_at:new Date().toISOString(),calendar_timezone:'Europe/Oslo',preferences:preferences[0]||null,calendars,events,items,workspace,fileMetadata,documentFolders,documentState:documentState[0]?.settings||null};
+ const taskLinks=[];for(let offset=0;offset<10000;offset+=500){const rows=await msRest('ms_p8_task_links?select=task_id,related_id,relation&user_id=eq.'+encodeURIComponent(uid)+'&order=task_id.asc,relation.asc&limit=500&offset='+offset);taskLinks.push(...rows);if(rows.length<500)break;if(offset===9500)throw Error('For mange koblinger til eksport.');}
+ const profile=await msRest('ms_v9_profile?select=avatar,welcomed&limit=1');
+ const feedback=await all('ms_v9_feedback?select=id,category,title,body,status,reply,created_at');
+ if(!msToolsAlive(g,c))return;
+ const payload={format:'menes-solution-personal-export',version:6,exported_at:new Date().toISOString(),calendar_timezone:'Europe/Oslo',preferences:preferences[0]||null,calendars,events,items,workspace,fileMetadata,documentFolders,documentState:documentState[0]?.settings||null,taskLinks,profile:profile[0]||null,feedback};
  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=el('a','');a.href=url;a.download='menes-solution-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Eksport klar: '+calendars.length+' kalendere og '+events.length+' avtaler og '+items.length+' oppgaver/notater og '+workspace.length+' arbeidsområdeoppføringer.';
  }catch{if(msToolsAlive(g,c))status.textContent='Eksporten ble avbrutt. Prøv igjen.'}finally{b.disabled=false}},'btn primary');
  c.append(b,status);p.append(c);
