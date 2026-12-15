@@ -43,7 +43,7 @@ renderTab=function(...args){const result=ms19RenderBase(...args);ms19Capture();r
 const ms19HomeBase=h15Render;
 h15Render=function(p){ms19HomeBase(p);ms19Capture();ms19Home(p)};
 const ms19LockBase=msLock;
-msLock=function(){ms19LockBase();MS19.current=null;MS19.history=[];MS19.back=null;MS19.initialized=false;$('ms19Tabs').replaceChildren();$('ms19Tabs').hidden=true;$('ms19Back').disabled=true;$('ms19PanelBody').replaceChildren();$('ms19PrefsBody').replaceChildren();$('ms19PinBody').replaceChildren()};
+msLock=function(){ms19LockBase();MS19.current=null;MS19.history=[];MS19.back=null;MS19.initialized=false;$('ms19PinSearch').value='';$('ms19PinSearch').oninput=null;$('ms19Tabs').replaceChildren();$('ms19Tabs').hidden=true;$('ms19Back').disabled=true;$('ms19PanelBody').replaceChildren();$('ms19PrefsBody').replaceChildren();$('ms19PinBody').replaceChildren()};
 function ms19DockIds(){const p=ms19Prefs(),base=p.dock===null?ms18DockIds(state.favorites,MS19_IDS):p.dock;return base.filter(id=>!p.hidden.includes(id))}
 ms18Dock=function(){
  const dock=$('ms18Dock');dock.replaceChildren();if(!msAccount)return;ms19Layout();
@@ -78,8 +78,9 @@ async function ms19OpenPin(pin){const g=msGeneration;try{const rows=await msRest
 async function ms19PinPicker(){
  if(!msAccount)return;const d=$('ms19PinDialog'),host=$('ms19PinBody'),search=$('ms19PinSearch'),g=msGeneration,uid=msAccount.user_id;let rows=[];search.value='';host.replaceChildren(el('p','muted','Henter dine oppføringer …'));if(!d.open)d.showModal();search.focus();
  const alive=()=>msGeneration===g&&msAccount?.user_id===uid&&d.open;function draw(){if(!alive())return;host.replaceChildren();const q=search.value.trim().toLocaleLowerCase('nb-NO'),hits=rows.filter(x=>[x.title,x.kind==='task'?'oppgave':x.kind==='project'?'prosjekt':'dokument',x.category].join(' ').toLocaleLowerCase('nb-NO').includes(q)).slice(0,40);for(const x of hits){const pin={id:x.id,kind:x.kind,title:x.title},exists=ms19Prefs().pins.some(y=>y.id===x.id&&y.kind===x.kind);const row=el('div','ms19-pin-choice'),b=btn('',()=>{const p=ms19Prefs();if(exists)p.pins=p.pins.filter(y=>y.id!==x.id||y.kind!==x.kind);else if(p.pins.length<12)p.pins.push(pin);else{toast('Maks 12 snarveier.');return}ms19Save();draw()},'btn');b.textContent=exists?'Fjern':'Fest';row.append(ms19PinIcon(x.kind),el('span','',x.title),b);host.append(row)}if(!hits.length)host.append(el('p','muted','Ingen treff.'));else if(rows.length>40&&!q)host.append(el('p','muted','Søk for å finne flere oppføringer.'))}
- search.oninput=draw;try{const [docs,projects,tasks]=await Promise.all([s10Rows('document'),s10Rows('project'),v4Load('task')]);if(!alive())return;rows=[...docs.filter(x=>!x.deleted_at&&x.status!=='archived'),...projects.filter(x=>!x.deleted_at&&x.status!=='archived'),...tasks.filter(x=>!x.deleted_at&&!x.archived)].sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||'')));draw()}catch{if(alive())host.replaceChildren(el('p','muted','Kunne ikke hente oppføringer.'))}
  d.addEventListener('close',()=>{search.oninput=null;host.replaceChildren();if(msAccount&&msGeneration===g&&!state.active)portal()},{once:true})
+ search.oninput=draw;try{const [docs,projects,tasks]=await Promise.all([s10Rows('document'),s10Rows('project'),v4Load('task')]);if(!alive())return;rows=[...docs.filter(x=>!x.deleted_at&&x.status!=='archived'),...projects.filter(x=>!x.deleted_at&&x.status!=='archived'),...tasks.filter(x=>!x.deleted_at&&!x.archived)].sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||'')));draw()}catch{if(alive())host.replaceChildren(el('p','muted','Kunne ikke hente oppføringer.'))}
+
 }
 function ms19SidePanel(){
  if(!msAccount)return;const d=$('ms19Panel'),host=$('ms19PanelBody'),g=msGeneration,uid=msAccount.user_id;host.replaceChildren(el('p','muted','Henter arbeidsoversikt …'));if(!d.open)d.showModal();
@@ -95,6 +96,8 @@ $('ms19Create').addEventListener('click',()=>u6Quick());
 $('ms19Compare').addEventListener('click',ms19SidePanel);
 $('ms19Focus').addEventListener('click',ms19Focus);
 $('ms19PrefsOpen').addEventListener('click',()=>{$('profileDialog').close();ms19OpenPrefs()});
+$('ms19PanelOpen').addEventListener('click',()=>{$('profileDialog').close();ms19SidePanel()});
+$('ms19FocusOpen').addEventListener('click',()=>{$('profileDialog').close();ms19Focus()});
 for(const [button,dialog] of [['ms19PrefsClose','ms19PrefsDialog'],['ms19PanelClose','ms19Panel'],['ms19PinClose','ms19PinDialog']])$(button).addEventListener('click',()=>$(dialog).close());
 $('searchInput').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){const b=$('searchResults').querySelector('button');if(b){e.preventDefault();b.focus()}}else if(e.key==='Enter'){const b=$('searchResults').querySelector('button');if(b){e.preventDefault();b.click()}}});
 $('searchResults').addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp'].includes(e.key))return;const buttons=[...$('searchResults').querySelectorAll('button')],i=buttons.indexOf(document.activeElement);if(i<0)return;e.preventDefault();if(e.key==='ArrowUp'&&i===0)$('searchInput').focus();else buttons[Math.max(0,Math.min(buttons.length-1,i+(e.key==='ArrowDown'?1:-1)))].focus()});
