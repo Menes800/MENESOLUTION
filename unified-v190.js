@@ -5,7 +5,7 @@ const MS19_HOME={id:'home',tab:''};
 const MS19={prefs:null,current:null,history:[],back:null,initialized:false};
 function ms19Normalize(p={}){
  const ids=a=>Array.isArray(a)?[...new Set(a.filter(x=>MS19_IDS.includes(x)))]:[];
- const tabs=Array.isArray(p?.tabs)?p.tabs.filter(x=>x&&MS19_IDS.includes(x.id)&&x.id!=='notes'&&typeof x.tab==='string'&&x.tab.length<=100):[];
+ const tabs=Array.isArray(p?.tabs)?p.tabs.filter(x=>x&&MS19_IDS.includes(x.id)&&typeof x.tab==='string'&&x.tab.length<=100):[];
  const pins=Array.isArray(p?.pins)?p.pins.filter(x=>x&&['document','project','task'].includes(x.kind)&&typeof x.id==='string'&&/^[0-9a-f-]{36}$/i.test(x.id)&&typeof x.title==='string').map(x=>({kind:x.kind,id:x.id,title:x.title.slice(0,160)})):[];
  return {dock:p?.dock===null||!Array.isArray(p?.dock)?null:ids(p.dock).slice(0,6),position:['bottom','left','right'].includes(p?.position)?p.position:'bottom',size:p?.size==='compact'?'compact':'normal',hidden:ids(p?.hidden),tabs:[...new Map(tabs.map(t=>[t.id,{id:t.id,tab:t.tab}])).values()].slice(0,8),pins:[...new Map(pins.map(t=>[t.kind+':'+t.id,t])).values()].slice(0,12),showTabs:p?.showTabs!==false,restore:p?.restore!==false};
 }
@@ -61,7 +61,7 @@ function ms19OpenPrefs(){
  const list=el('div','ms19-pref-list');host.append(el('h3','','Arbeidsområder i Dock'),el('p','muted','Velg opptil seks. Flytt valgte moduler opp eller ned.'),list);
  function draw(){list.replaceChildren();const order=[...draft.dock,...MS19_IDS.filter(x=>!draft.dock.includes(x))];for(const id of order){const m=ms18Module(id);if(!m)continue;const row=el('div','ms19-pref-row'),l=el('label','task-row'),box=el('input','');box.type='checkbox';box.checked=draft.dock.includes(id);box.disabled=!box.checked&&draft.dock.length>=6;box.onchange=()=>{draft.dock=box.checked?[...draft.dock,id]:draft.dock.filter(x=>x!==id);draw()};l.append(box,el('span','',m.name));row.append(l);if(box.checked){const i=draft.dock.indexOf(id);for(const [delta,label] of [[-1,'↑'],[1,'↓']]){const b=btn(label,()=>{const next=[...draft.dock];[next[i],next[i+delta]]=[next[i+delta],next[i]];draft.dock=next;draw()});b.disabled=i+delta<0||i+delta>=draft.dock.length;b.setAttribute('aria-label','Flytt '+m.name+' '+(delta<0?'opp':'ned'));row.append(b)}}list.append(row)}}
  draw();const hidden=el('div','ms19-pref-list');host.append(el('h3','','Skjul fra forside og Dock'),el('p','muted','Skjulte arbeidsområder kan fortsatt åpnes via Alle og søk.'),hidden);
- for(const id of MS19_IDS.filter(x=>x!=='notes')){const m=ms18Module(id);if(!m)continue;const l=el('label','task-row'),i=el('input','');i.type='checkbox';i.checked=draft.hidden.includes(id);i.onchange=()=>{draft.hidden=i.checked?[...draft.hidden,id]:draft.hidden.filter(x=>x!==id)};l.append(i,el('span','',m.name));hidden.append(l)}
+ for(const id of MS19_IDS){const m=ms18Module(id);if(!m)continue;const l=el('label','task-row'),i=el('input','');i.type='checkbox';i.checked=draft.hidden.includes(id);i.onchange=()=>{draft.hidden=i.checked?[...draft.hidden,id]:draft.hidden.filter(x=>x!==id)};l.append(i,el('span','',m.name));hidden.append(l)}
  const actions=el('div','quick');actions.append(btn('Standard',()=>{MS19.prefs=ms19Normalize({tabs:p.tabs,pins:p.pins});ms19Save();d.close();ms19RefreshShell()}),btn('Lagre',()=>{const current=ms19Prefs();MS19.prefs=ms19Normalize({...draft,tabs:current.tabs,pins:current.pins});ms19Save();d.close();ms19RefreshShell()},'btn primary'));host.append(actions);
 }
 function ms19RefreshShell(){ms19Layout();ms18Dock();ms19RenderTabs();if(!state.active)portal()}
